@@ -1,0 +1,60 @@
+{
+  "model_name": "Random Forest Regressor (tuned)",
+  "feature_order": [
+    "cat__sex_male",
+    "cat__smoker_yes",
+    "cat__region_northwest",
+    "cat__region_southeast",
+    "cat__region_southwest",
+    "num__age",
+    "num__bmi",
+    "num__children"
+  ],
+  "categorical": {
+    "sex": [
+      "female",
+      "male"
+    ],
+    "smoker": [
+      "no",
+      "yes"
+    ],
+    "region": [
+      "northeast",
+      "northwest",
+      "southeast",
+      "southwest"
+    ]
+  },
+  "numeric": [
+    "age",
+    "bmi",
+    "children"
+  ],
+  "drop_first": true,
+  "target": "charges",
+  "currency": "USD",
+  "metrics_test": {
+    "MAE": 2490.1,
+    "RMSE": 4356.18,
+    "R2": 0.8778
+  },
+  "feature_importance": {
+    "sex_male": 0.0015,
+    "smoker_yes": 0.6765,
+    "region_northwest": 0.0007,
+    "region_southeast": 0.0012,
+    "region_southwest": 0.0012,
+    "age": 0.1219,
+    "bmi": 0.1882,
+    "children": 0.0089
+  },
+  "n_train": 1070,
+  "n_test": 268,
+  "best_params": {
+    "max_depth": 6,
+    "max_features": 1.0,
+    "min_samples_leaf": 5,
+    "n_estimators": 100
+  }
+}
