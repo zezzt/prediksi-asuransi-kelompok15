@@ -120,8 +120,7 @@ def main():
         c1.metric("MAE", f"{metrics.get('MAE', 0):,.0f}".replace(",", "."))
         c2.metric("RMSE", f"{metrics.get('RMSE', 0):,.0f}".replace(",", "."))
         c3.metric("R²", f"{metrics.get('R2', 0):.4f}".replace(".", ","))
-        st.caption(f"Random Forest (tuning) diuji pada {meta.get('n_test', 268)} data (20%), random_state=42. "
-                   "Angka sama dengan laporan (Tabel 3.10 & 4.1).")
+        st.caption(f"Random Forest (tuning) diuji pada {meta.get('n_test', 268)} data (20%), random_state=42.")
 
         st.subheader("Kepentingan Fitur")
         import plotly.graph_objects as go
@@ -139,16 +138,16 @@ def main():
 
     # ---------- comparison with report ----------
     st.divider()
-    st.subheader("Perbandingan Performa Model (sama dengan laporan, Tabel 3.10 / 4.1)")
+    st.subheader("Perbandingan Performa Model")
     df_cmp = pd.DataFrame(COMPARISON, columns=["Model", "MAE", "RMSE", "R²"])
     st.dataframe(df_cmp, hide_index=True, width="stretch")
     st.caption(
         "Catatan: tabel perbandingan awal pada notebook menampilkan **Random Forest (awal)** "
         "(MAE 2.548,01 · RMSE 4.578,14 · R² 0,8650). Aplikasi ini memakai **Random Forest (tuning)** "
-        "yang merupakan **model final** (MAE 2.490,10 · RMSE 4.356,18 · R² 0,8778) — sama dengan kesimpulan laporan."
+        "yang merupakan **model final** (MAE 2.490,10 · RMSE 4.356,18 · R² 0,8778)."
     )
 
-    st.subheader("Prediksi Tiga Profil Contoh (sama dengan laporan, Tabel 4.9)")
+    st.subheader("Prediksi Tiga Profil Contoh")
     df_prof = pd.DataFrame(PROFILE_PRED,
                            columns=["Profil", "LR dasar", "LR + interaksi", "RF awal", "RF tuning"])
     st.dataframe(df_prof, hide_index=True, width="stretch")
