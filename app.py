@@ -1,10 +1,14 @@
 # -*- coding: utf-8 -*-
 """
 Aplikasi Prediksi Biaya Asuransi Kesehatan (charges)
-Model : Random Forest Regressor (hasil hyperparameter tuning)
-Dataset: Medical Cost Personal Dataset (insurance.csv)
+Model final : Random Forest Regressor (hasil hyperparameter tuning)
+Dataset     : Medical Cost Personal Dataset (insurance.csv)
 
-Versi ini adalah deployment berbasis **Streamlit**.
+Angka pada aplikasi ini identik dengan laporan (Kelompok 15.pdf):
+  - Tabel 3.10 / 4.1  : perbandingan performa 4 model
+  - Tabel 4.9         : prediksi tiga profil peserta contoh
+Model yang dipakai untuk prediksi interaktif = "RF tuning" (model final, R² = 0,8778).
+
 Jalankan lokal:
     pip install -r requirements.txt
     streamlit run app.py
@@ -33,6 +37,23 @@ EXAMPLE = {
     "perokok obesitas (BMI 35)": dict(age=45, sex="female", bmi=35.0, children=1, smoker="yes", region="northwest"),
 }
 
+# Perbandingan performa 4 model — sama persis dengan laporan (Tabel 3.10 / 4.1).
+COMPARISON = [
+    # Model, MAE, RMSE, R2
+    ("Linear Regression (dasar)", "4.181,19", "5.796,28", "0,7836"),
+    ("Linear Regression + interaksi", "2.464,93", "4.439,98", "0,8730"),
+    ("Random Forest (awal)", "2.548,01", "4.578,14", "0,8650"),
+    ("Random Forest (tuning) — model final", "2.490,10", "4.356,18", "0,8778"),
+]
+
+# Prediksi tiga profil contoh — sama persis dengan laporan (Tabel 4.9).
+PROFILE_PRED = [
+    # Profil, LR dasar, LR+interaksi, RF awal, RF tuning
+    ("30 th, laki-laki, BMI 25,5, 2 anak, non-perokok", "4.548", "5.935", "6.910", "6.082"),
+    ("45 th, perempuan, BMI 24, 1 anak, perokok", "31.429", "23.316", "24.594", "22.696"),
+    ("45 th, perempuan, BMI 35, 1 anak, perokok", "35.137", "43.831", "42.674", "43.193"),
+]
+
 
 @st.cache_resource(show_spinner="Memuat model...")
 def get_model():
@@ -41,8 +62,7 @@ def get_model():
 
 @st.cache_data
 def load_meta():
-    path = os.path.join(MODEL_DIR, "model_config.json")
-    with open(path, encoding="utf-8") as f:
+    with open(os.path.join(MODEL_DIR, "model_config.json"), encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -55,7 +75,7 @@ def main():
     # ---------- header ----------
     st.title("🏥 Prediksi Biaya Asuransi Kesehatan")
     st.caption(
-        "Model **Random Forest Regressor** (tuned) • Dataset *Medical Cost Personal* (1.338 peserta) • "
+        "Model **Random Forest Regressor (tuning)** — model final • Dataset *Medical Cost Personal* (1.338 peserta) • "
         "Proyek Sains Data Kelompok 15, Institut Teknologi Sumatera"
     )
 
@@ -81,7 +101,7 @@ def main():
 
     with col1:
         st.subheader("Hasil Prediksi")
-        st.metric(label="Estimasi biaya asuransi (charges)", value=f"USD {pred:,.2f}")
+        st.metric(label="Estimasi biaya asuransi (charges) — model Random Forest (tuning)", value=f"USD {pred:,.2f}")
         lo, hi = max(0, pred - 1.96 * spread), pred + 1.96 * spread
         st.caption(f"Rentang indikatif antar-pohon (≈95%): USD {lo:,.0f} – USD {hi:,.0f}")
         st.info("Prediksi ini adalah **estimasi statistik**, bukan kepastian. "
@@ -95,12 +115,13 @@ def main():
         st.dataframe(prof, hide_index=True, width="stretch")
 
     with col2:
-        st.subheader("Performa Model (data uji)")
+        st.subheader("Performa Model Final (data uji)")
         c1, c2, c3 = st.columns(3)
-        c1.metric("MAE", f"{metrics.get('MAE', 0):,.0f}")
-        c2.metric("RMSE", f"{metrics.get('RMSE', 0):,.0f}")
-        c3.metric("R²", f"{metrics.get('R2', 0):.4f}")
-        st.caption(f"Diuji pada {meta.get('n_test', 268)} data (20%) dengan random_state=42.")
+        c1.metric("MAE", f"{metrics.get('MAE', 0):,.0f}".replace(",", "."))
+        c2.metric("RMSE", f"{metrics.get('RMSE', 0):,.0f}".replace(",", "."))
+        c3.metric("R²", f"{metrics.get('R2', 0):.4f}".replace(".", ","))
+        st.caption(f"Random Forest (tuning) diuji pada {meta.get('n_test', 268)} data (20%), random_state=42. "
+                   "Angka sama dengan laporan (Tabel 3.10 & 4.1).")
 
         st.subheader("Kepentingan Fitur")
         import plotly.graph_objects as go
@@ -112,19 +133,36 @@ def main():
         fig = go.Figure(go.Bar(x=imp.values, y=labels, orientation="h",
                                marker_color="#2E86C1",
                                text=[f"{v:.3f}" for v in imp.values], textposition="outside"))
-        fig.update_layout(height=320, margin=dict(l=10, r=30, t=10, b=10),
+        fig.update_layout(height=300, margin=dict(l=10, r=30, t=10, b=10),
                           xaxis_title="Importance", yaxis_title="")
         st.plotly_chart(fig, width="stretch")
+
+    # ---------- comparison with report ----------
+    st.divider()
+    st.subheader("Perbandingan Performa Model (sama dengan laporan, Tabel 3.10 / 4.1)")
+    df_cmp = pd.DataFrame(COMPARISON, columns=["Model", "MAE", "RMSE", "R²"])
+    st.dataframe(df_cmp, hide_index=True, width="stretch")
+    st.caption(
+        "Catatan: tabel perbandingan awal pada notebook menampilkan **Random Forest (awal)** "
+        "(MAE 2.548,01 · RMSE 4.578,14 · R² 0,8650). Aplikasi ini memakai **Random Forest (tuning)** "
+        "yang merupakan **model final** (MAE 2.490,10 · RMSE 4.356,18 · R² 0,8778) — sama dengan kesimpulan laporan."
+    )
+
+    st.subheader("Prediksi Tiga Profil Contoh (sama dengan laporan, Tabel 4.9)")
+    df_prof = pd.DataFrame(PROFILE_PRED,
+                           columns=["Profil", "LR dasar", "LR + interaksi", "RF awal", "RF tuning"])
+    st.dataframe(df_prof, hide_index=True, width="stretch")
+    st.caption("Nilai prediksi pada aplikasi = kolom **RF tuning** (model final). Satuan: USD, dibulatkan.")
 
     st.divider()
     with st.expander("Tentang model & catatan metodologis", expanded=False):
         st.markdown(
-            "**Model:** Random Forest Regressor, hiperparameter terbaik "
+            "**Model final:** Random Forest Regressor, hiperparameter terbaik "
             "`max_depth=6`, `min_samples_leaf=5`, `max_features=1.0`, `n_estimators=100` "
             "(dipilih via `GridSearchCV` + Stratified 5-Fold CV, stratifikasi status merokok).\n\n"
             "- Praproses: One-Hot Encoding (`drop='first'`) untuk `sex`, `smoker`, `region`; "
             "`age`, `bmi`, `children` apa adanya.\n"
-            "- Inferensi memakai parameter pohon yang diekspor (`forest.json`), identik dengan model sklearn.\n"
+            "- Inferensi memakai parameter pohon yang diekspor (`forest.json`), identik dengan model scikit-learn.\n"
             "- Hubungan bersifat **asosiatif/prediktif**, bukan kausal. Dataset hanya 6 fitur, tanpa riwayat penyakit."
         )
 
